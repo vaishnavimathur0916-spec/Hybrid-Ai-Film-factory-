@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Filmmaker Studio — Production Platform</title>
+<style>
+  :root{
+    --bg:#0f1724; --card:#0b1220; --accent:#ff6b6b; --muted:#9aa4b2;
+    --glass: rgba(255,255,255,0.04);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:linear-gradient(180deg,var(--bg) 0%, #071020 100%); color:#e8eef4;
+    -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+    line-height:1.45;
+  }
+
+  header{
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+    padding:20px 28px; border-bottom:1px solid rgba(255,255,255,0.03);
+    position:sticky; top:0; backdrop-filter: blur(6px); background:linear-gradient(180deg, rgba(10,14,20,0.6), rgba(10,14,20,0.25));
+    z-index:10;
+  }
+  .brand{display:flex; align-items:center; gap:12px}
+  .logo{
+    width:46px; height:46px; border-radius:8px; background:linear-gradient(135deg,var(--accent), #ff9a6b);
+    display:grid; place-items:center; font-weight:700; color:#081020; box-shadow:0 6px 20px rgba(0,0,0,0.5);
+  }
+  h1{font-size:18px; margin:0}
+  header nav{display:flex; gap:12px; align-items:center}
+  .btn{
+    padding:8px 12px; border-radius:8px; background:var(--glass); color:var(--muted); border:1px solid rgba(255,255,255,0.03);
+    cursor:pointer; font-weight:600; transition:all .18s;
+  }
+  .btn.primary{background:linear-gradient(90deg,var(--accent),#ff9a6b); color:#071020; border:none}
+  .container{max-width:1200px; margin:28px auto; padding:0 18px}
+
+  .grid{
+    display:grid; grid-template-columns: 1fr 380px; gap:20px;
+  }
+  @media (max-width:980px){ .grid{grid-template-columns:1fr} header nav{display:none}}
+
+  /* left column */
+  .card{
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:12px; padding:18px; box-shadow: 0 4px 22px rgba(2,6,12,0.6);
+    border:1px solid rgba(255,255,255,0.03);
+  }
+
+  .hero{
+    display:flex; gap:18px; align-items:center; justify-content:space-between;
+  }
+  .hero .meta{flex:1}
+  .kicker{color:var(--muted); font-size:13px; margin-bottom:6px}
+  .lead{font-size:20px; margin:0 0 8px}
+  .lead small{color:var(--muted); font-weight:600}
+  .feature-list{display:flex; gap:10px; flex-wrap:wrap}
+
+  /* tools area */
+  .tools{display:grid; gap:14px; margin-top:18px}
+  .tools .tool-title{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px}
+  .inline{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+  label{font-size:13px; color:var(--muted)}
+  input[type="text"], input[type="date"], textarea, select{
+    width:100%; padding:10px; border-radius:8px; border:1px solid rgba(255,255,255,0.04);
+    background:#071824; color: #eaf2f8; outline:none; resize:vertical;
+  }
+  textarea{min-height:120px}
+  .small{font-size:13px; color:var(--muted)}
+
+  /* schedule table */
+  table{width:100%; border-collapse:collapse; margin-top:8px}
+  table th, table td{padding:8px; border-bottom:1px dashed rgba(255,255,255,0.03); text-align:left; font-size:13px}
+  th{color:var(--muted); font-size:12px}
+
+  /* sidebar */
+  aside .panel{margin-bottom:18px}
+  .cast-list{display:flex; flex-direction:column; gap:8px}
+  .actor{
+    display:flex; gap:12px; align-items:center; background:rgba(255,255,255,0.02); padding:8px; border-radius:8px;
+  }
+  .avatar{width:44px; height:44px; border-radius:6px; background:linear-gradient(45deg,#243b55,#141e30); display:grid; place-items:center; font-weight:700}
+  .storyboard{
+    display:grid; gap:10px; grid-template-columns: repeat(auto-fit, minmax(100px,1fr));
+  }
+  .panel-box{background:rgba(255,255,255,0.02); border-radius:8px; padding:8px; text-align:center; font-size:13px}
+  .panel-box img{max-width:100%; max-height:100px; border-radius:6px; display:block; margin:0 auto 6px}
+
+  footer{padding:18px; color:var(--muted); text-align:center; font-size:13px}
+
+  /* tiny helpers */
+  .row{display:flex; gap:12px; align-items:center}
+  .grow{flex:1}
+  .muted{color:var(--muted)}
+  .pill{font-size:12px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.03)}
+  .danger{background:rgba(255,107,107,0.12); color:#ffbebe}
+  .success{background:rgba(110,231,183,0.08); color:#7ee7c0}
+  .controls{display:flex; gap:8px; flex-wrap:wrap}
+  .small-btn{padding:6px 8px; border-radius:8px; background:transparent; border:1px solid rgba(255,255,255,0.04); color:var(--muted); cursor:pointer}
+  .lead-help{font-size:13px; color:var(--muted); margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">FS</div>
+    <div>
+      <h1>Filmmaker Studio</h1>
+      <div class="muted" style="font-size:13px">Production platform — scripting · schedules · VFX analysis · casting · storyboard</div>
+    </div>
+  </div>
+
+  <nav>
+    <button class="btn">Projects</button>
+    <button class="btn">Templates</button>
+    <button class="btn">Team</button>
+    <button class="btn primary" id="exportAllBtn">Export Project</button>
+  </nav>
+</header>
+
+<main class="container">
+  <div class="grid">
+    <!-- LEFT: main tools -->
+    <div>
+      <div class="card hero">
+        <div class="meta">
+          <div class="kicker">Studio Suite</div>
+          <div class="lead">Prepare your <strong>Film/TV project</strong> — all tools to go from script to shooting, in one place.</div>
+          <div class="lead-help">Try the tools below: paste a script, generate a schedule, run a VFX breakdown, manage casting, and create storyboard panels.</div>
+
+          <div style="margin-top:12px" class="feature-list">
+            <div class="pill">Scripting editor</div>
+            <div class="pill">Shooting schedule</div>
+            <div class="pill">VFX script analysis</div>
+            <div class="pill">Casting & callsheets</div>
+            <div class="pill">Storyboard canvas</div>
+          </div>
+        </div>
+
+        <div style="width:220px; text-align:center">
+          <div class="pill">Demo Project</div>
+          <div style="font-size:12px; color:var(--muted); margin-top:10px">Created: <strong>Today</strong></div>
+          <div style="margin-top:12px"><button class="btn primary" id="newProjectBtn">New Project</button></div>
+        </div>
+      </div>
+
+      <!-- Scripting -->
+      <div class="card tools" id="scriptingTool">
+        <div class="tool-title">
+          <strong>Scripting — Editor & Scene Manager</strong>
+          <div class="small muted">Draft, split scenes, export</div>
+        </div>
+
+        <label for="projTitle">Project Title</label>
+        <input id="projTitle" type="text" placeholder="Working Title (e.g. The Signal)" value="The Signal — Demo" />
+
+        <label for="scriptText" style="margin-top:8px">Script (paste or write)</label>
+        <textarea id="scriptText" placeholder="INT. HOUSE - DAY
+JANE walks into the kitchen. She looks at a strange device..." aria-label="Script editor"></textarea>
+
+        <div class="row" style="margin-top:8px">
+          <div class="grow">
+            <label class="small">Scene delimiter</label>
+            <input id="sceneDelimiter" type="text" value="INT." placeholder="Use a keyword like INT. or SCENE" />
+          </div>
+          <div style="width:130px">
+            <label class="small">Format</label>
+            <select id="formatMode">
+              <option>Screenplay (basic)</option>
+              <option>Stripboard format</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="controls" style="margin-top:10px">
+          <button class="small-btn" id="splitScenesBtn">Split Scenes</button>
+          <button class="small-btn" id="countWordsBtn">Word Count</button>
+          <button class="small-btn" id="exportScriptBtn">Export Script</button>
+          <button class="small-btn" id="clearScriptBtn">Clear</button>
+        </div>
+
+        <div id="scriptAnalysisOutput" style="margin-top:12px; font-size:13px; color:var(--muted)"></div>
+      </div>
+
+      <!-- Shooting schedule -->
+      <div class="card" id="scheduleTool" style="margin-top:14px">
+        <div class="tool-title">
+          <strong>Shooting Schedule Generator</strong>
+          <div class="small muted">Create a simple day-by-day plan</div>
+        </div>
+
+        <div class="row">
+          <div style="flex:1">
+            <label>Start Date</label>
+            <input id="startDate" type="date" />
+          </div>
+          <div style="width:140px">
+            <label># Shooting Days</label>
+            <input id="numDays" type="number" min="1" value="5" />
+          </div>
+        </div>
+
+        <label style="margin-top:8px">Scenes to schedule (one per line — format: SceneName | INT/EXT | EstimatedHours)</label>
+        <textarea id="scenesInput" placeholder="Scene 1 | INT. HOUSE | 6
+Scene 2 | EXT. STREET | 4"></textarea>
+
+        <div class="controls" style="margin-top:8px">
+          <button class="small-btn" id="generateScheduleBtn">Generate Schedule</button>
+          <button class="small-btn" id="exportScheduleBtn">Export Schedule</button>
+        </div>
+
+        <div id="scheduleOutput" style="margin-top:10px"></div>
+      </div>
+
+      <!-- VFX analysis -->
+      <div class="card" id="vfxTool" style="margin-top:14px">
+        <div class="tool-title">
+          <strong>VFX Script Analysis (automated breakdown)</strong>
+          <div class="small muted">Scans the script for VFX-heavy scenes and suggests VFX types & estimated complexity</div>
+        </div>
+
+        <div class="row">
+          <div class="grow">
+            <label>Use script content from editor?</label>
+            <select id="vfxSource">
+              <option value="editor">From Editor</option>
+              <option value="paste">Paste Separately</option>
+            </select>
+          </div>
+          <div style="width:140px">
+            <label>Complexity Level</label>
+            <select id="complexityBias"><option>Conservative</option><option>Moderate</option><option>Aggressive</option></select>
+          </div>
+        </div>
+
+        <label style="margin-top:8px">If pasting, paste script excerpt</label>
+        <textarea id="vfxText" placeholder="TYPES: explosion, portal, crowd, futuristic HUD, flying vehicle"></textarea>
+
+        <div class="controls" style="margin-top:8px">
+          <button class="small-btn" id="analyzeVfxBtn">Analyze VFX</button>
+          <button class="small-btn" id="exportVfxBtn">Export VFX Report</button>
+        </div>
+
+        <div id="vfxOutput" style="margin-top:10px; font-size:13px; color:var(--muted)"></div>
+      </div>
+
+      <!-- Storyboard tool -->
+      <div class="card" id="storyboardTool" style="margin-top:14px">
+        <div class="tool-title"><strong>Storyboard — Panels & Captions</strong><div class="small muted">Upload frames and add notes</div></div>
+
+        <div class="row" style="align-items:flex-start">
+          <div style="flex:1">
+            <label>Panel image</label>
+            <input type="file" id="panelImage" accept="image/*" />
+            <label style="margin-top:8px">Caption</label>
+            <input id="panelCaption" type="text" placeholder="Wide shot of the city" />
+            <div style="margin-top:8px" class="controls">
+              <button class="small-btn" id="addPanelBtn">Add Panel</button>
+              <button class="small-btn" id="clearPanelsBtn">Clear Panels</button>
+              <button class="small-btn" id="exportStoryboardBtn">Export Storyboard</button>
+            </div>
+          </div>
+
+          <div style="width:220px">
+            <label>Preview</label>
+            <div class="panel-box" id="panelPreview">No image</div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px">
+          <label class="small">Storyboard Panels</label>
+          <div class="storyboard" id="storyboardGrid" style="margin-top:8px"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: sidebar for casting, quick project summary -->
+    <aside>
+      <div class="card panel">
+        <div style="display:flex; align-items:center; justify-content:space-between">
+          <strong>Casting & Callboard</strong>
+          <div class="muted small">Actors · Roles · Availability</div>
+        </div>
+
+        <label style="margin-top:10px">Actor name</label>
+        <input id="actorName" type="text" placeholder="Name" />
+        <label style="margin-top:8px">Role</label>
+        <input id="actorRole" type="text" placeholder="Role (e.g. Lead - Jane)" />
+        <div style="margin-top:8px" class="controls">
+          <button class="small-btn" id="addActorBtn">Add Actor</button>
+          <button class="small-btn" id="clearActorsBtn">Clear</button>
+        </div>
+
+        <div style="margin-top:12px" class="cast-list" id="castList">
+          <!-- actors go here -->
+        </div>
+      </div>
+
+      <div class="card panel">
+        <strong>Project Summary</strong>
+        <div class="muted small" style="margin-top:8px">Quick stats and export</div>
+
+        <div style="margin-top:8px" id="projectStats">
+          <div class="row" style="justify-content:space-between;margin-bottom:6px">
+            <div class="small muted">Scenes</div><div id="statScenes">0</div>
+          </div>
+          <div class="row" style="justify-content:space-between;margin-bottom:6px">
+            <div class="small muted">Cast</div><div id="statCast">0</div>
+          </div>
+          <div class="row" style="justify-content:space-between;margin-bottom:6px">
+            <div class="small muted">Panels</div><div id="statPanels">0</div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" class="controls">
+          <button class="small-btn" id="downloadProjectBtn">Download JSON</button>
+          <button class="small-btn" id="resetProjectBtn">Reset Project</button>
+        </div>
+      </div>
+
+      <div class="card panel">
+        <strong>Quick Tips</strong>
+        <ul class="muted small" style="margin-top:8px">
+          <li>Use INT./EXT. headings to split scenes automatically.</li>
+          <li>Tag VFX items: explosion, crowd, portal, fire, spaceship.</li>
+          <li>Export JSON for handoff to production management tools.</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="container">
+    Filmmaker Studio — Demo platform • Client-side only • Built with HTML, CSS & JS
+  </footer>
+</main>
+
+<script>
+/* ---------------------------
+   Client-side production toolkit
+   --------------------------- */
+
+const state = {
+  title: document.getElementById('projTitle').value || 'Untitled',
+  script: '',
+  scenes: [],
+  cast: [],
+  storyboard: []
+};
+
+/* Utility */
+function download(filename, text){
+  const a = document.createElement('a');
+  const blob = new Blob([text], {type: 'application/json'});
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+/* Project controls */
+document.getElementById('newProjectBtn').addEventListener('click', ()=> {
+  if (!confirm('Create a new demo project? This will clear current fields.')) return;
+  document.getElementById('projTitle').value = 'New Project';
+  document.getElementById('scriptText').value = '';
+  document.getElementById('scenesInput').value = '';
+  document.getElementById('vfxText').value = '';
+  document.getElementById('storyboardGrid').innerHTML = '';
+  document.getElementById('castList').innerHTML = '';
+  Object.assign(state, {title:'New Project', script:'', scenes:[], cast:[], storyboard:[]});
+  updateStats();
+});
+
+/* Scripting: split scenes, word count, export */
+document.getElementById('splitScenesBtn').addEventListener('click', ()=>{
+  const script = document.getElementById('scriptText').value;
+  const delim = document.getElementById('sceneDelimiter').value.trim() || 'INT.';
+  if (!script.trim()) { alert('Paste a script into the editor first.'); return; }
+
+  const parts = script.split(new RegExp('(?=' + escapeRegex(delim) + ')','g'));
+  const scenes = parts
+    .map(s => s.trim())
+    .filter(Boolean)
+    .map((s,i)=> {
+      // attempt to extract a short heading
+      const heading = s.split(/[\r\n]+/)[0].slice(0,80);
+      const approxShots = Math.max(1, Math.round(s.length/600));
+      return {id: 'SC' + (i+1), heading, text: s, estimatedShots: approxShots};
+    });
+
+  state.script = script;
+  state.scenes = scenes;
+  document.getElementById('scriptAnalysisOutput').innerHTML = `<div><strong>${scenes.length}</strong> scenes split using <em>${delim}</em>. Example: <em>${scenes[0] ? scenes[0].heading : ''}</em></div>`;
+  updateStats();
+});
+
+document.getElementById('countWordsBtn').addEventListener('click', ()=>{
+  const text = document.getElementById('scriptText').value || '';
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  const chars = text.length;
+  document.getElementById('scriptAnalysisOutput').innerHTML = `<div class="muted">Words: <strong>${words}</strong> · Characters: <strong>${chars}</strong></div>`;
+});
+
+document.getElementById('exportScriptBtn').addEventListener('click', ()=>{
+  const script = document.getElementById('scriptText').value || '';
+  if (!script.trim()) { alert('Script is empty'); return; }
+  const filename = (document.getElementById('projTitle').value || 'project').replace(/\s+/g,'_') + '_script.txt';
+  const blob = new Blob([script], {type: 'text/plain;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+});
+
+/* Schedule generation */
+document.getElementById('generateScheduleBtn').addEventListener('click', ()=>{
+  const start = document.getElementById('startDate').value;
+  const days = parseInt(document.getElementById('numDays').value) || 1;
+  const scenesRaw = document.getElementById('scenesInput').value.trim();
+  if (!start) { alert('Select a start date'); return; }
+  const sceneLines = scenesRaw.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  // parse each line: name | INT/EXT | hours
+  const scenes = sceneLines.map((l,i)=> {
+    const parts = l.split('|').map(p=>p.trim());
+    return {
+      id: 'S' + (i+1),
+      name: parts[0] || ('Scene ' + (i+1)),
+      location: parts[1] || 'INT/EXT',
+      hours: parseFloat(parts[2]) || 4
+    };
+  });
+
+  // Simple scheduling: pack scenes by hours into days with 10-hour day
+  const dayHours = 10;
+  const schedule = [];
+  let day = 0;
+  let currHours = 0;
+  let currentDay = {date: addDays(new Date(start), day), scenes: []};
+  for (const s of scenes){
+    if (currHours + s.hours > dayHours && currentDay.scenes.length>0){
+      schedule.push(currentDay);
+      day++; currHours = 0;
+      currentDay = {date: addDays(new Date(start), day), scenes: []};
+    }
+    currentDay.scenes.push(s);
+    currHours += s.hours;
+  }
+  if (currentDay.scenes.length) schedule.push(currentDay);
+  // ensure length equals requested days (append empty days)
+  while (schedule.length < days) {
+    schedule.push({date: addDays(new Date(start), schedule.length), scenes: []});
+  }
+  state.schedule = schedule;
+  renderSchedule(schedule);
+  updateStats();
+});
+
+document.getElementById('exportScheduleBtn').addEventListener('click', ()=>{
+  const schedule = state.schedule || [];
+  if (!schedule.length) { alert('No schedule generated'); return; }
+  download((document.getElementById('projTitle').value || 'project') + '_schedule.json', JSON.stringify(schedule, null, 2));
+});
+
+function renderSchedule(schedule){
+  const out = document.getElementById('scheduleOutput');
+  if (!schedule.length) { out.innerHTML = '<div class="muted">No schedule — generate one.</div>'; return; }
+  const rows = schedule.map(day=>{
+    const date = day.date instanceof Date ? day.date.toISOString().slice(0,10) : (new Date(day.date)).toISOString().slice(0,10);
+    const scenes = day.scenes.map(s => `<div><strong>${s.name}</strong> <span class="muted">(${s.location} · ${s.hours}h)</span></div>`).join('');
+    return `<tr><td><strong>${date}</strong></td><td>${scenes || '<span class="muted">No scenes</span>'}</td></tr>`;
+  }).join('');
+  out.innerHTML = `<table><thead><tr><th>Date</th><th>Scenes</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+/* VFX analysis: keyword scan and suggestion */
+document.getElementById('analyzeVfxBtn').addEventListener('click', ()=>{
+  let text = '';
+  const source = document.getElementById('vfxSource').value;
+  if (source === 'editor'){
+    text = document.getElementById('scriptText').value;
+  } else {
+    text = document.getElementById('vfxText').value;
+  }
+  if (!text.trim()) { alert('No script text to analyze'); return; }
+  const keywords = ['explosion','fire','portal','spaceship','crowd','car chase','blood','magic','hologram','CGI','vfx','crowd','fight','monster','crowded','storm','water','smoke','laser','drone','vehicle','floating','zero-g','destruction','city'];
+  const found = {};
+  const lower = text.toLowerCase();
+  keywords.forEach(k=>{
+    if (lower.includes(k)) found[k] = (found[k]||0) + 1;
+  });
+
+  // map to VFX types and complexity
+  const mapping = {
+    'explosion':'Destruction/Explosion',
+    'spaceship':'Spaceship/Vehicle CG',
+    'portal':'Portal/Dimensional effect',
+    'crowd':'Crowd replication/Extras',
+    'car chase':'Stunt & vehicle VFX',
+    'hologram':'HUD / hologram effects',
+    'smoke':'Particle sims / smoke',
+    'fire':'Fire sims / compositing',
+    'monster':'Creature/CG character'
+  };
+  const detected = Object.keys(found).filter(k=>mapping[k] || true);
+  const suggestions = detected.slice(0,8).map(k=>{
+    const type = mapping[k] || (k.charAt(0).toUpperCase()+k.slice(1));
+    // complexity heuristic
+    const base = found[k] || 1;
+    const bias = document.getElementById('complexityBias').value;
+    let complexityScore = Math.min(10, base + (bias === 'Aggressive' ? 3 : bias==='Moderate'?2:1));
+    const complexity = complexityScore > 6 ? 'High' : (complexityScore > 3 ? 'Medium' : 'Low');
+    return {keyword:k, type, occurrences: base, complexity};
+  });
+
+  // top-line report
+  const report = {
+    project: document.getElementById('projTitle').value || 'Untitled',
+    analyzedOn: new Date().toISOString(),
+    suggestions
+  };
+  state.vfxReport = report;
+  const html = suggestions.length ? suggestions.map(s=>`<div><strong>${s.type}</strong> · <span class="muted">${s.keyword}</span> · Occurrences: ${s.occurrences} · Complexity: <span class="${s.complexity==='High'?'danger':''}">${s.complexity}</span></div>`).join('') : '<div class="muted">No obvious VFX keywords detected (try adding VFX tags or paste more text)</div>';
+  document.getElementById('vfxOutput').innerHTML = `<div>${html}</div>`;
+});
+
+/* Export VFX */
+document.getElementById('exportVfxBtn').addEventListener('click', ()=>{
+  if (!state.vfxReport) { alert('Run VFX analysis first'); return; }
+  download((document.getElementById('projTitle').value||'project') + '_vfx.json', JSON.stringify(state.vfxReport, null, 2));
+});
+
+/* Casting */
+document.getElementById('addActorBtn').addEventListener('click', ()=>{
+  const name = document.getElementById('actorName').value.trim();
+  const role = document.getElementById('actorRole').value.trim();
+  if (!name || !role) { alert('Enter actor name and role'); return; }
+  const actor = {id: 'A' + (state.cast.length+1), name, role};
+  state.cast.push(actor);
+  renderCast();
+  document.getElementById('actorName').value = ''; document.getElementById('actorRole').value='';
+  updateStats();
+});
+
+document.getElementById('clearActorsBtn').addEventListener('click', ()=>{
+  if (!confirm('Clear all cast members?')) return;
+  state.cast = []; renderCast(); updateStats();
+});
+
+function renderCast(){
+  const list = document.getElementById('castList'); list.innerHTML = '';
+  state.cast.forEach(a=>{
+    const div = document.createElement('div'); div.className = 'actor';
+    div.innerHTML = `<div class="avatar">${a.name.split(' ').map(x=>x[0]).slice(0,2).join('')}</div>
+      <div style="flex:1"><div style="font-weight:700">${escapeHtml(a.name)}</div><div class="muted small">${escapeHtml(a.role)}</div></div>
+      <div><button class="small-btn" data-id="${a.id}">Remove</button></div>`;
+    list.appendChild(div);
+  });
+  // attach remove handlers
+  list.querySelectorAll('button').forEach(btn=>{
+    btn.addEventListener('click', (e)=>{
+      const id = btn.getAttribute('data-id');
+      state.cast = state.cast.filter(c=>c.id !== id); renderCast(); updateStats();
+    });
+  });
+}
+
+/* Storyboard */
+const panelInput = document.getElementById('panelImage');
+const preview = document.getElementById('panelPreview');
+panelInput.addEventListener('change', (ev)=>{
+  const file = ev.target.files[0];
+  if (!file) { preview.innerHTML = 'No image'; return; }
+  const reader = new FileReader();
+  reader.onload = (e)=>{
+    preview.innerHTML = `<img src="${e.target.result}" alt="preview"><div class="muted small">${file.name}</div>`;
+  };
+  reader.readAsDataURL(file);
+});
+
+document.getElementById('addPanelBtn').addEventListener('click', ()=>{
+  const file = panelInput.files[0];
+  const caption = document.getElementById('panelCaption').value.trim();
+  if (!file) { alert('Choose an image file for the panel'); return; }
+  const reader = new FileReader();
+  reader.onload = (e)=>{
+    const item = {id: 'P' + (state.storyboard.length+1), dataUrl: e.target.result, caption: caption || ''};
+    state.storyboard.push(item);
+    appendPanel(item);
+    panelInput.value = ''; document.getElementById('panelCaption').value='';
+    preview.innerHTML = 'No image';
+    updateStats();
+  };
+  reader.readAsDataURL(file);
+});
+
+function appendPanel(item){
+  const grid = document.getElementById('storyboardGrid');
+  const div = document.createElement('div'); div.className = 'panel-box';
+  div.setAttribute('data-id', item.id);
+  div.innerHTML = `<img src="${item.dataUrl}" alt="panel"><div style="font-weight:700">${escapeHtml(item.caption)}</div>
+    <div style="margin-top:6px"><button class="small-btn" data-remove="${item.id}">Remove</button></div>`;
+  grid.appendChild(div);
+  div.querySelector('[data-remove]').addEventListener('click', ()=>{
+    state.storyboard = state.storyboard.filter(p=>p.id !== item.id);
+    div.remove(); updateStats();
+  });
+}
+
+document.getElementById('clearPanelsBtn').addEventListener('click', ()=>{
+  if (!confirm('Clear all storyboard panels?')) return;
+  state.storyboard = []; document.getElementById('storyboardGrid').innerHTML = ''; updateStats();
+});
+
+document.getElementById('exportStoryboardBtn').addEventListener('click', ()=>{
+  if (!state.storyboard.length) { alert('No storyboard panels'); return; }
+  // export minimal JSON (images as dataURLs)
+  download((document.getElementById('projTitle').value||'project') + '_storyboard.json', JSON.stringify(state.storyboard, null, 2));
+});
+
+/* Project JSON download and Reset */
+document.getElementById('downloadProjectBtn').addEventListener('click', ()=>{
+  // gather full project state snapshot
+  const payload = {
+    title: document.getElementById('projTitle').value,
+    script: document.getElementById('scriptText').value,
+    scenes: state.scenes || [],
+    schedule: state.schedule || [],
+    vfxReport: state.vfxReport || null,
+    cast: state.cast || [],
+    storyboard: state.storyboard || []
+  };
+  download((payload.title||'project') + '_project.json', JSON.stringify(payload, null, 2));
+});
+
+document.getElementById('resetProjectBtn').addEventListener('click', ()=>{
+  if (!confirm('Reset entire project? This will clear script, cast, storyboard, schedule and VFX report.')) return;
+  document.getElementById('projTitle').value = 'Untitled';
+  document.getElementById('scriptText').value = '';
+  document.getElementById('scenesInput').value = '';
+  document.getElementById('vfxText').value = '';
+  document.getElementById('startDate').value = '';
+  document.getElementById('storyboardGrid').innerHTML = '';
+  document.getElementById('castList').innerHTML = '';
+  Object.assign(state, {title:'Untitled', script:'', scenes:[], schedule:[], vfxReport:null, cast:[], storyboard:[]});
+  updateStats();
+});
+
+/* Export All button: zips up minimal project JSON (client-side only, no real zip) */
+document.getElementById('exportAllBtn').addEventListener('click', ()=>{
+  const payload = {
+    title: document.getElementById('projTitle').value,
+    script: document.getElementById('scriptText').value,
+    scenes: state.scenes || [],
+    schedule: state.schedule || [],
+    vfxReport: state.vfxReport || null,
+    cast: state.cast || [],
+    storyboard: state.storyboard || []
+  };
+  download((payload.title||'project') + '_full_export.json', JSON.stringify(payload, null, 2));
+});
+
+/* Helpers & misc */
+document.getElementById('clearScriptBtn').addEventListener('click', ()=>{
+  if (!confirm('Clear script editor?')) return;
+  document.getElementById('scriptText').value = '';
+  state.script = ''; state.scenes = []; document.getElementById('scriptAnalysisOutput').innerHTML = '';
+  updateStats();
+});
+
+document.getElementById('exportVfxBtn').addEventListener('click', ()=> {
+  if (!state.vfxReport) { alert('No VFX report — run analysis first'); return; }
+});
+
+/* Update quick stats */
+function updateStats(){
+  document.getElementById('statScenes').textContent = state.scenes ? state.scenes.length : 0;
+  document.getElementById('statCast').textContent = state.cast ? state.cast.length : 0;
+  document.getElementById('statPanels').textContent = state.storyboard ? state.storyboard.length : 0;
+}
+
+/* Small utilities */
+function addDays(date, days){
+  const d = new Date(date);
+  d.setDate(d.getDate() + days);
+  return d;
+}
+function escapeHtml(s){
+  return (s+'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+function escapeRegex(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }
+
+updateStats();
+
+/* Initialize demo sample content for convenience */
+(function initDemo(){
+  document.getElementById('scriptText').value =
+`INT. LAB - NIGHT
+A low humming. JANE walks toward an ancient device.
+
+EXT. CITY - DAY
+A sudden flash. People stop. A PORTAL opens above the square.
+
+INT. WAREHOUSE - NIGHT
+A truck explodes. Smoke everywhere.`;
+
+  document.getElementById('scenesInput').value =
+`INT. LAB - NIGHT | INT. | 6
+EXT. CITY - DAY | EXT. | 8
+INT. WAREHOUSE - NIGHT | INT. | 7`;
+})();
+</script>
+</body>
+</html>
